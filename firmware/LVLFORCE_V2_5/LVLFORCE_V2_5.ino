@@ -51,7 +51,7 @@
 #define SCL_PIN 5
 #define MPU6050_ADDR 0x68
 #define LED_PIN 8
-#define BOOT_PIN 9            // BOOT button on ESP32-C6-Zero
+#define LVL_BOOT_PIN 9            // BOOT button on ESP32-C6-Zero
 
 // ---------------- caravan defaults (editable from app, stored in flash) -----
 #define DEFAULT_JOCKEY_MM 3470
@@ -746,7 +746,8 @@ void bleOtaAbort() {
     bleOtaActive = false;
   }
   portENTER_CRITICAL(&bleOtaMux);
-  bleOtaHead = bleOtaTail = 0;
+  bleOtaHead = 0;
+  bleOtaTail = 0;
   bleOtaErr = false;
   portEXIT_CRITICAL(&bleOtaMux);
 }
@@ -913,7 +914,7 @@ void startBle() {
   updateConfigValue();
   uint8_t t[17]; buildTelemetry(t); telemSeq = 0; chTelem->setValue(t, 17);
 
-  svc->start();
+  // NimBLE-Arduino 2.x starts services automatically when advertising starts.
 
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   NimBLEAdvertisementData advData, scanData;
@@ -1115,7 +1116,7 @@ void exitStandby(bool fromBleConnect) {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  pinMode(BOOT_PIN, INPUT_PULLUP);
+  pinMode(LVL_BOOT_PIN, INPUT_PULLUP);
   ledBlue(); delay(600); ledOff();
 
   prefs.begin("lvlforce_v2", false);
@@ -1181,7 +1182,7 @@ void loop() {
   if (standbyActive) {
     if (bleConnected) {
       exitStandby(true);
-    } else if (digitalRead(BOOT_PIN) == LOW) {
+    } else if (digitalRead(LVL_BOOT_PIN) == LOW) {
       exitStandby(false);
     } else {
       delay(150);
@@ -1328,7 +1329,7 @@ void loop() {
   }
 
   // ---- hold BOOT ~5 s to enter Wi-Fi service mode ----
-  if (digitalRead(BOOT_PIN) == LOW) {
+  if (digitalRead(LVL_BOOT_PIN) == LOW) {
     lastLedActivityMs = now;
     if (!bootHeldSince) bootHeldSince = now;
     else if (now - bootHeldSince > 5000 && !reqWifiMode && !wifiModeActive) scheduleAction(true);
