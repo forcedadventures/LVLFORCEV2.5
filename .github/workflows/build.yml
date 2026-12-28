@@ -1,16 +1,16 @@
-name: Build LVLFORCE V2.5 Apps, Firmware & Release
+name: Build LVLFORCE V2.6 Apps, Firmware & Release
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, "v*" ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
-  APP_VERSION: "V2.5"
-  IOS_MARKETING_VERSION: "2.5.0"
+  APP_VERSION: "V2.6"
+  IOS_MARKETING_VERSION: "2.6.0"
 
 jobs:
   build-firmware:
@@ -30,24 +30,24 @@ jobs:
           "$HOME/.local/bin/arduino-cli" core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           "$HOME/.local/bin/arduino-cli" lib install "NimBLE-Arduino"
 
-      - name: Compile LVLFORCE_V2_5
+      - name: Compile LVLFORCE_V2_6
         run: |
           mkdir -p out_fw
           FQBN="esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=min_spiffs"
-          arduino-cli compile --fqbn "$FQBN" --output-dir out_fw/v25 firmware/LVLFORCE_V2_5/LVLFORCE_V2_5.ino
-          cp out_fw/v25/LVLFORCE_V2_5.ino.bin out_fw/LVLFORCE_V2_5.bin
+          arduino-cli compile --fqbn "$FQBN" --output-dir out_fw/v26 firmware/LVLFORCE_V2_6/LVLFORCE_V2_6.ino
+          cp out_fw/v26/LVLFORCE_V2_6.ino.bin out_fw/LVLFORCE_V2_6.bin
           ls -lh out_fw/*.bin
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: lvlforce-v25-firmware-bins
+          name: lvlforce-v26-firmware-bins
           path: |
-            out_fw/LVLFORCE_V2_5.bin
+            out_fw/LVLFORCE_V2_6.bin
           if-no-files-found: error
 
   build-android:
-    name: Build Android APK (V2.5)
+    name: Build Android APK (V2.6)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -85,7 +85,7 @@ jobs:
               "appBuild": int(os.environ["GITHUB_RUN_NUMBER"]),
               "githubRepo": os.environ["GITHUB_REPOSITORY"],
           }
-          old = "window.__LVL_BUILD_INFO=window.__LVL_BUILD_INFO||{appVersion:'V2.5',appBuild:1,githubRepo:''};"
+          old = "window.__LVL_BUILD_INFO=window.__LVL_BUILD_INFO||{appVersion:'V2.6',appBuild:1,githubRepo:''};"
           new = "window.__LVL_BUILD_INFO=" + json.dumps(info) + ";"
           assert old in html, "Missing __LVL_BUILD_INFO anchor"
           Path("www/index.html").write_text(html.replace(old, new, 1), encoding="utf-8")
@@ -155,25 +155,25 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEYSTORE_PASS" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASS" ]; then
             echo "$ANDROID_KEYSTORE_B64" | base64 -d > /tmp/lvlforce.jks
             ./gradlew assembleRelease               -Pandroid.injected.signing.store.file=/tmp/lvlforce.jks               -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASS"               -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS"               -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASS"
-            cp app/build/outputs/apk/release/app-release.apk ../LVLFORCE-V2.5.apk
+            cp app/build/outputs/apk/release/app-release.apk ../LVLFORCE-V2.6.apk
             rm -f /tmp/lvlforce.jks
           else
             echo "No ANDROID_KEYSTORE_B64 secret found; building debug-signed APK."
             ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../LVLFORCE-V2.5.apk
+            cp app/build/outputs/apk/debug/app-debug.apk ../LVLFORCE-V2.6.apk
           fi
           cd ..
-          ls -lh LVLFORCE-V2.5.apk
+          ls -lh LVLFORCE-V2.6.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: LVLFORCE-V2.5-android-apk
-          path: LVLFORCE-V2.5.apk
+          name: LVLFORCE-V2.6-android-apk
+          path: LVLFORCE-V2.6.apk
           if-no-files-found: error
 
   build-ios:
-    name: Build iOS IPA (V2.5)
+    name: Build iOS IPA (V2.6)
     runs-on: macos-15
     steps:
       - name: Checkout repository
@@ -212,7 +212,7 @@ jobs:
               "appBuild": int(os.environ["GITHUB_RUN_NUMBER"]),
               "githubRepo": os.environ["GITHUB_REPOSITORY"],
           }
-          old = "window.__LVL_BUILD_INFO=window.__LVL_BUILD_INFO||{appVersion:'V2.5',appBuild:1,githubRepo:''};"
+          old = "window.__LVL_BUILD_INFO=window.__LVL_BUILD_INFO||{appVersion:'V2.6',appBuild:1,githubRepo:''};"
           new = "window.__LVL_BUILD_INFO=" + json.dumps(info) + ";"
           assert old in html, "Missing __LVL_BUILD_INFO anchor"
           Path("www/index.html").write_text(html.replace(old, new, 1), encoding="utf-8")
@@ -232,10 +232,10 @@ jobs:
           }
           set_plist CFBundleShortVersionString string "$IOS_MARKETING_VERSION"
           set_plist CFBundleVersion string "${{ github.run_number }}"
-          set_plist CFBundleDisplayName string "LVLFORCE V2.5"
-          set_plist NSBluetoothAlwaysUsageDescription string "LVLFORCE V2.5 uses Bluetooth to connect to your caravan level sensor."
-          set_plist NSBluetoothPeripheralUsageDescription string "LVLFORCE V2.5 uses Bluetooth to connect to your caravan level sensor."
-          set_plist NSLocationWhenInUseUsageDescription string "LVLFORCE V2.5 uses your location to show sun path and local weather for your site."
+          set_plist CFBundleDisplayName string "LVLFORCE V2.6"
+          set_plist NSBluetoothAlwaysUsageDescription string "LVLFORCE V2.6 uses Bluetooth to connect to your caravan level sensor."
+          set_plist NSBluetoothPeripheralUsageDescription string "LVLFORCE V2.6 uses Bluetooth to connect to your caravan level sensor."
+          set_plist NSLocationWhenInUseUsageDescription string "LVLFORCE V2.6 uses your location to show sun path and local weather for your site."
 
       - name: Apply AppIcon from icon.png
         run: |
@@ -261,12 +261,12 @@ jobs:
             xcodebuild               -project ios/App/App.xcodeproj               -scheme App               -configuration Release               -sdk iphoneos               -destination 'generic/platform=iOS'               -derivedDataPath build               CODE_SIGN_IDENTITY=""               CODE_SIGNING_REQUIRED=NO               CODE_SIGNING_ALLOWED=NO               MARKETING_VERSION="$IOS_MARKETING_VERSION"               CURRENT_PROJECT_VERSION="${{ github.run_number }}"
           fi
           APP_PATH="build/Build/Products/Release-iphoneos/App.app"
-          rm -rf Payload LVLFORCE-V2.5-unsigned.ipa
+          rm -rf Payload LVLFORCE-V2.6-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry LVLFORCE-V2.5-unsigned.ipa Payload
+          zip -qry LVLFORCE-V2.6-unsigned.ipa Payload
           rm -rf Payload
-          ls -lh LVLFORCE-V2.5-unsigned.ipa
+          ls -lh LVLFORCE-V2.6-unsigned.ipa
 
       - name: Optional TestFlight Upload (when Apple signing secrets are configured)
         env:
@@ -300,7 +300,7 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>signingStyle</key><string>manual</string>
-            <key>provisioningProfiles</key><dict><key>com.lvlforce.v25</key><string>${PROFILE_UUID}</string></dict>
+            <key>provisioningProfiles</key><dict><key>com.lvlforce.v26</key><string>${PROFILE_UUID}</string></dict>
           </dict></plist>
           EOF
           WS_OR_PRJ=$([ -d "ios/App/App.xcworkspace" ] && echo "-workspace ios/App/App.xcworkspace" || echo "-project ios/App/App.xcodeproj")
@@ -313,11 +313,12 @@ jobs:
       - name: Upload iOS IPA artifact
         uses: actions/upload-artifact@v6
         with:
-          name: LVLFORCE-V2.5-unsigned-ipa
-          path: LVLFORCE-V2.5-unsigned.ipa
+          name: LVLFORCE-V2.6-unsigned-ipa
+          path: LVLFORCE-V2.6-unsigned.ipa
           if-no-files-found: error
 
   publish-release:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     name: Publish GitHub Release & OTA Manifest
     needs: [ build-firmware, build-android, build-ios ]
     runs-on: ubuntu-latest
@@ -354,12 +355,12 @@ jobs:
               "app": {
                   "version": os.environ["APP_VERSION"],
                   "build": int(os.environ["GITHUB_RUN_NUMBER"]),
-                  "androidApkUrl": f"{base}/LVLFORCE-V2.5.apk",
-                  "iosIpaUrl": f"{base}/LVLFORCE-V2.5-unsigned.ipa",
+                  "androidApkUrl": f"{base}/LVLFORCE-V2.6.apk",
+                  "iosIpaUrl": f"{base}/LVLFORCE-V2.6-unsigned.ipa",
                   "testflightUrl": os.environ.get("TESTFLIGHT_URL", ""),
               },
               "firmware": {
-                  "v25": fw_meta("LVLFORCE_V2_5.bin", "V2.5"),
+                  "v26": fw_meta("LVLFORCE_V2_6.bin", "V2.6"),
               },
           }
           (assets / "latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -372,14 +373,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           FILES=(
-            release_assets/LVLFORCE-V2.5.apk
-            release_assets/LVLFORCE-V2.5-unsigned.ipa
-            release_assets/LVLFORCE_V2_5.bin
+            release_assets/LVLFORCE-V2.6.apk
+            release_assets/LVLFORCE-V2.6-unsigned.ipa
+            release_assets/LVLFORCE_V2_6.bin
             release_assets/latest.json
           )
           if gh release view latest --repo "$GH_REPO" >/dev/null 2>&1; then
             gh release upload latest "${FILES[@]}" --repo "$GH_REPO" --clobber
-            gh release edit latest --repo "$GH_REPO" --title "LVLFORCE V2.5 (Build ${GITHUB_RUN_NUMBER})" --notes "LVLFORCE V2.5 rolling release: Android APK (V2.5), iOS IPA, LVLFORCE_V2_5.bin firmware (Factory Lock + Failsafes), and OTA manifest."
+            gh release edit latest --repo "$GH_REPO" --title "LVLFORCE V2.6 (Build ${GITHUB_RUN_NUMBER})" --notes "LVLFORCE V2.6 rolling release: Android APK (V2.6), iOS IPA, LVLFORCE_V2_6.bin firmware (Factory Lock + Failsafes), and OTA manifest."
           else
-            gh release create latest "${FILES[@]}" --repo "$GH_REPO" --title "LVLFORCE V2.5 (Build ${GITHUB_RUN_NUMBER})" --notes "LVLFORCE V2.5 rolling release: Android APK (V2.5), iOS IPA, LVLFORCE_V2_5.bin firmware (Factory Lock + Failsafes), and OTA manifest."
+            gh release create latest "${FILES[@]}" --repo "$GH_REPO" --title "LVLFORCE V2.6 (Build ${GITHUB_RUN_NUMBER})" --notes "LVLFORCE V2.6 rolling release: Android APK (V2.6), iOS IPA, LVLFORCE_V2_6.bin firmware (Factory Lock + Failsafes), and OTA manifest."
           fi
